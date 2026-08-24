@@ -128,31 +128,28 @@ select throws_ok(
   'a user cannot add another user to an organization'
 );
 
-select throws_ok(
+select is_empty(
   $$update public.organization_memberships
     set status = 'suspended'
     where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-      and user_id = '11111111-1111-1111-1111-111111111111'$$,
-  '42501',
-  null,
+      and user_id = '11111111-1111-1111-1111-111111111111'
+    returning id$$,
   'a user cannot update membership status'
 );
 
-select throws_ok(
+select is_empty(
   $$delete from public.organization_memberships
     where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
-      and user_id = '11111111-1111-1111-1111-111111111111'$$,
-  '42501',
-  null,
+      and user_id = '11111111-1111-1111-1111-111111111111'
+    returning id$$,
   'a user cannot delete a membership'
 );
 
-select throws_ok(
+select is_empty(
   $$update public.organizations
     set name = 'tampered'
-    where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'$$,
-  '42501',
-  null,
+    where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'
+    returning id$$,
   'a user cannot update another organization'
 );
 

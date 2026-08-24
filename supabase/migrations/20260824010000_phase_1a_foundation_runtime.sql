@@ -618,6 +618,7 @@ grant select, insert, update, delete on table public.role_assignments to authent
 grant usage on schema private to authenticated;
 grant execute on function private.current_user_has_membership(uuid) to authenticated;
 grant execute on function private.has_permission(uuid, text, uuid, uuid) to authenticated;
+grant execute on function private.is_organization_owner(uuid) to authenticated;
 grant execute on function public.create_organization(text, text, text) to authenticated;
 
 -- RLS and Force RLS for every exposed Phase 1A table.
