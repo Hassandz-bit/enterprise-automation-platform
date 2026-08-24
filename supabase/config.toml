@@ -1,0 +1,18 @@
+# Local Supabase CLI configuration for Enterprise Automation Platform.
+# Remote project reference: onliwwdfwijtqkvdjcir
+# No credentials are stored in this file.
+project_id = "enterprise-automation-platform"
+
+[api]
+enabled = true
+schemas = ["public", "storage"]
+extra_search_path = ["public", "extensions"]
+
+[db]
+major_version = 15
+
+[db.seed]
+enabled = false
+
+[analytics]
+enabled = false

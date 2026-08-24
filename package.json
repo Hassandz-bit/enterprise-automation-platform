@@ -1,0 +1,31 @@
+{
+  "name": "enterprise-automation-platform",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-tenant enterprise automation platform foundation",
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "test": "node --test tests/*.test.mjs",
+    "test:contracts": "node --test tests/authorization-contract.test.mjs",
+    "test:sql-contract": "node --test tests/sql-contract.test.mjs",
+    "test:pg": "supabase test db"
+  },
+  "engines": {
+    "node": ">=22.13.0"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.7.0",
+    "@supabase/supabase-js": "^2.57.0",
+    "next": "^16.3.2",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.15.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "^5.8.0"
+  }
+}
