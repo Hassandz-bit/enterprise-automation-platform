@@ -43,3 +43,13 @@ npm run test:pg
 ## سياسة التغيير
 
 كل تغيير في schema أو grants أو RLS يجب أن يكون migration جديدة غير معدلة بعد تطبيقها، مع اختبار policy في التغيير نفسه. لا يُسمح بإضافة بيانات seed إلى migration الإنتاجية، ولا بتجاوز RLS لإخفاء أخطاء التطبيق.
+
+## Phase 1A Foundation Runtime
+
+يضيف Phase 1A طبقات التشغيل الأساسية فقط: Supabase Auth عبر SSR cookies، Profile bootstrap، organization onboarding عبر RPC خادمي، membership lifecycle، branches، departments، platform roles وpermissions وscoped assignments، tenant context، authorization، platform shell، وlocale routing للغات `ar` و`fr` و`en`.
+
+المسارات المتاحة هي `/[locale]/login` و`/[locale]/onboarding/organization` و`/[locale]/platform` مع صفحات Foundation للمؤسسة والفروع والأقسام والأعضاء والإعدادات. لا يحتوي هذا الإصدار على HR أو Finance أو Sales أو Procurement أو Inventory أو GED أو Correspondence أو Workflow أو Requests أو AI أو Reports.
+
+تحتاج بيئة التشغيل إلى `NEXT_PUBLIC_SUPABASE_URL` و`NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` فقط في التطبيق. لا يستخدم المتصفح `service_role` key، ولا يعتمد تبديل المؤسسة أو الفرع على `localStorage` كمصدر أمان؛ يعاد التحقق server-side وتُحفظ preference في cookies محمية.
+
+قبل تفعيل أي بيئة مشتركة، شغّل migration Phase 1A واختبارات pgTAP في بيئة محلية أو CI فقط. لا تُطبّق migration على Production ضمن هذه المرحلة.
