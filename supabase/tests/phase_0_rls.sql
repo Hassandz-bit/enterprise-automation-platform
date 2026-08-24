@@ -2,7 +2,7 @@
 -- Fixtures are transaction-scoped and rolled back; they are not application seed data.
 
 begin;
-select plan(11);
+select plan(16);
 
 insert into auth.users (id, email)
 values
@@ -86,6 +86,57 @@ select throws_ok(
   '42501',
   null,
   'profile deletion is not granted in Phase 0'
+);
+
+select throws_ok(
+  $$insert into public.organization_memberships (organization_id, user_id)
+    values ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '11111111-1111-1111-1111-111111111111')$$,
+  '42501',
+  null,
+  'a user cannot assign themselves to another organization'
+);
+
+select throws_ok(
+  $$insert into public.organization_memberships (organization_id, user_id)
+    values ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '22222222-2222-2222-2222-222222222222')$$,
+  '42501',
+  null,
+  'a user cannot add another user to an organization'
+);
+
+select throws_ok(
+  $$update public.organization_memberships
+    set status = 'suspended'
+    where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+      and user_id = '11111111-1111-1111-1111-111111111111'$$,
+  '42501',
+  null,
+  'a user cannot update membership status'
+);
+
+select throws_ok(
+  $$delete from public.organization_memberships
+    where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'
+      and user_id = '11111111-1111-1111-1111-111111111111'$$,
+  '42501',
+  null,
+  'a user cannot delete a membership'
+);
+
+select throws_ok(
+  $$update public.organizations
+    set name = 'tampered'
+    where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'$$,
+  '42501',
+  null,
+  'a user cannot update another organization'
+);
+
+select throws_ok(
+  $$delete from public.organizations where id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'$$,
+  '42501',
+  null,
+  'a user cannot delete another organization'
 );
 
 set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';

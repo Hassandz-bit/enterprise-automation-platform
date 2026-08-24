@@ -13,6 +13,13 @@ const pgTap = await readFile(
   "utf8",
 );
 
+test("pgTAP plan matches the number of executable assertions", () => {
+  const plan = Number(pgTap.match(/select plan[(]([0-9]+)[)];/)?.[1]);
+  const assertions = pgTap.match(/select (?:throws_ok|results_eq|is_empty)[(]/g) ?? [];
+
+  assert.equal(plan, assertions.length);
+});
+
 test("each exposed Phase 0 table has explicit authenticated grants", () => {
   assert.match(migration, /grant select on table public\.organizations to authenticated/);
   assert.match(migration, /grant select on table public\.organization_memberships to authenticated/);

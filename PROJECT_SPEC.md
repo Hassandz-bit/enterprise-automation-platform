@@ -74,15 +74,45 @@
 
 لا يجوز استخدام `service_role` أو secret key في المتصفح أو في أي bundle يصل إلى المستخدم. أي عملية إدارية مستقبلية تحتاج bypass لـ RLS يجب أن تبقى على الخادم خلف endpoint محمي وتدقيق واضح؛ والأصل هو عدم الحاجة إلى bypass في العمليات العادية.[3]
 
-### 4.3 علاقات الهيكل المؤسسي
+### 4.3 علاقات الهيكل المؤسسي ونطاق الصلاحيات
 
-سيُبنى النموذج الأساسي حول `organizations` و`organization_memberships`، ثم `branches` و`departments` مع ربط العضوية بالنطاق التنظيمي عند الحاجة. لا يثبت Phase 0 كل جداول المجال، لكنه يثبت contract يجب أن تلتزم به كل migrations اللاحقة:
+سيُبنى النموذج المستقبلي حول العلاقة التالية:
+
+```text
+organizations
+  └── branches
+       └── departments
+            └── organization_memberships (user belongs to organization)
+                 └── role_assignments (role + permission set + explicit scope)
+```
+
+تظل `organization_memberships` علاقة الانتماء الأساسية إلى المؤسسة. لا تُحشر قائمة الفروع أو الأقسام داخل صف العضوية؛ بل تُستخدم لاحقًا جداول assignment مستقلة تسمح للمستخدم الواحد بعدة نطاقات في المؤسسة نفسها. هذا يدعم الحالات التالية دون كسر tenant isolation:
+
+| المستوى | المعنى | مثال وصول |
+|---|---|---|
+| Organization scope | العضوية تغطي المؤسسة كاملة | قراءة بيانات كل الفروع والأقسام المسموح بها داخل المؤسسة |
+| Branch scope | العضوية/التعيين يغطي فرعًا واحدًا أو عدة فروع | `Branch 2` فقط أو مجموعة فروع محددة |
+| Department scope | التعيين يغطي قسمًا واحدًا أو عدة أقسام داخل فروع محددة | `HR` في `Branch 2` |
+
+يجب أن تكون كل scope مرتبطة بـ `organization_id`، وأن تمنع القيود والعلاقات المركبة عبور المؤسسة. النموذج المقترح لجداول لاحقة هو `branches(organization_id, id)`، و`departments(organization_id, branch_id, id)`، ثم `role_assignments(membership_id, role_id, scope_type, scope_id)` مع تحقق خادمي وRLS. لا تُنشأ هذه الجداول في Phase 0.
+
+لمنع hard-coding، يعرّف النظام المفاهيم التالية قبل إضافة وحدات الأعمال:
+
+| المفهوم | التعريف |
+|---|---|
+| Role | اسم قابل للإدارة مثل `HR Manager` أو `Finance Auditor`، وليس صلاحية منفردة |
+| Permission | فعل محدد على مورد مثل `requests.read` أو `documents.approve` |
+| Role assignment | إسناد Role إلى Membership داخل مؤسسة مع scope محدد |
+| Scope | النطاق الذي يحدده الإسناد: مؤسسة، فرع، قسم، أو مجموعة صريحة منها |
+
+يجب أن يستطيع النموذج تمثيل إسنادين للمستخدم نفسه، مثل `HR Manager` على `Org A / Branch 2 / HR` و`Finance Auditor` على `Org A / All Branches`. لا يكفي ربط Role بالمؤسسة فقط. وفي كل طلب، يثبت الخادم الهوية والعضوية والصلاحية وscope المطلوبة، ثم تظل RLS هي حد الصفوف النهائي. لا يثبت Phase 0 كتالوج Roles أو واجهة إدارة، بل يثبت هذا العقد فقط:
 
 ```text
 auth.users
   └── organization_memberships ── organizations
                                   ├── branches
                                   ├── departments
+                                  ├── role_assignments
                                   └── business records (each with organization_id)
 ```
 
@@ -122,17 +152,43 @@ supabase/
 | `auditability` | كل mutation حساس يسجل actor، organization، action، target، time، metadata |
 | `human confirmation` | AI لا ينفذ إجراء حساسًا مباشرة؛ يمرر اقتراحًا إلى تأكيد بشري ثم command محكوم |
 
-## 7. الملفات والوثائق والذكاء الاصطناعي
+## 7. Audit Log boundary
+
+سيكون Audit Log سجلًا **append-oriented** ومربوطًا بالمؤسسة، ويحتوي على الحد الأدنى التالي لكل حدث:
+
+| الحقل | الغرض |
+|---|---|
+| `actor_user_id` | المستخدم أو النظام الذي نفذ العملية، مع دعم actor system عند الحاجة |
+| `organization_id` | المؤسسة المالكة للحدث، ولا يقبل قيمة غير مشتقة ومتحقق منها |
+| `action` | الفعل المعياري مثل create/update/approve/reject |
+| `resource` | نوع المورد أو aggregate المتأثر |
+| `resource_id` | معرّف المورد المتأثر |
+| `before` | الحالة السابقة المنقحة عند الحاجة |
+| `after` | الحالة اللاحقة المنقحة عند الحاجة |
+| `occurred_at` | وقت الخادم UTC |
+| `correlation_id` | ربط الحدث بالطلب أو العملية الموزعة |
+| `request_metadata` | IP/device/request metadata عند وجود أساس قانوني وتشغيلي لذلك |
+
+سيُحفظ السجل مستقبلًا في جدول غير مكشوف للـ Data API أو في schema محمية، وتُنفذ الكتابة عبر server-side mutation داخل نفس transaction أو عبر آلية trigger موثوقة. لا يحصل `anon` أو `authenticated` على `UPDATE` أو `DELETE` أو `INSERT` مباشر على سجل التدقيق، حتى لو امتلك المستخدم صلاحيات على بيانات المؤسسة الأخرى. لذلك لا يعتمد المنع على إخفاء زر في UI: ستفرض grants وschema exposure والسياسات نفسها المنع، مع إبقاء مفتاح الإدارة server-only، وإضافة اختبارات تثبت أن:
+
+```sql
+update audit_logs ...; -- denied for ordinary application roles
+delete from audit_logs ...; -- denied for ordinary application roles
+```
+
+أي إصلاح أو احتفاظ أو تصحيح إداري لسجل التدقيق يجب أن يكون server-side، مقيدًا ومُدققًا، ولا يسمح للمستخدم العادي بمحو الأثر الذي يخصه. يجب أن تتضمن كل mutation حساسة actor وtenant وcorrelation ID، وأن تفشل العملية أو تدخل مسارًا واضحًا إذا تعذر تسجيل الحدث.
+
+## 8. الملفات والوثائق والذكاء الاصطناعي
 
 سيُصمم GED على فصل metadata عن binary objects: metadata مرتبطة بالمؤسسة والكيان التجاري، والملف داخل Storage path لا يضمن وحده العزل. ستشمل الوثيقة المستقبلية رقم إصدار، hash، mime type، size، uploader، permissions، history، وربطًا اختياريًا بالمراسلات أو الطلبات. لا يُرفع أي ملف في Phase 0.
 
 ستكون بنية OCR-ready قائمة على pipeline غير متزامن: upload آمن، سجل معالجة، استخراج نص، confidence، مراجعة بشرية، ثم حفظ النسخة المستخرجة مع provenance. أما AI Assistant فسيعمل ببيانات tenant-scoped فقط، وسيُمنع من تنفيذ تغييرات حساسة ما لم يقدّم المستخدم تأكيدًا صريحًا عبر مسار خادمي قابل للتدقيق.
 
-## 8. التوطين واتجاه الواجهة
+## 9. التوطين واتجاه الواجهة
 
 اللغة الافتراضية العربية مع `dir="rtl"`، وتُدعم الفرنسية والإنجليزية مع `dir="ltr"`. لا تُكتب النصوص المعروضة للمستخدم داخل منطق الأعمال، ولا تُبنى الواجهة على افتراض أن النص أو الأزرار تبدأ من اليسار. يجب أن تكون التواريخ والأرقام والتنسيق قابلة للتوطين، وأن تبقى مفاتيح الترجمة مستقرة عبر الإصدارات.
 
-## 9. خطة المراحل وحاجز المراجعة
+## 10. خطة المراحل وحاجز المراجعة
 
 | المرحلة | المحتوى | حالة القرار |
 |---|---|---|
@@ -145,7 +201,7 @@ supabase/
 
 **معيار قبول Phase 0** هو أن تكون الحدود واضحة، وأن توجد migration قابلة للمراجعة لا تحتوي على أسرار أو bypass غير مبرر، وأن تنجح اختبارات العقد المحلية، وأن تكون اختبارات pgTAP جاهزة للتشغيل عند توفر Supabase CLI وPostgreSQL محليًا أو في بيئة CI.
 
-## 10. مراجع تقنية
+## 11. مراجع تقنية
 
 [1]: https://nextjs.org/docs/app/getting-started/project-structure "Next.js — Project structure and organization"
 [2]: https://supabase.com/docs/guides/auth/server-side/creating-a-client "Supabase — Creating a Supabase client for SSR"

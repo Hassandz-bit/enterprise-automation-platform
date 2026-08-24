@@ -1,11 +1,38 @@
-import type { OrganizationContext } from "../tenancy/types";
+import type {
+  AccessScope,
+  OrganizationContext,
+} from "../tenancy/types";
 
 export type Permission = `${string}.${string}`;
 
 export type AuthorizationRequirement = {
   organizationId: string;
   permission: Permission;
+  scope: AccessScope;
 };
+
+function scopeContains(assigned: AccessScope, requested: AccessScope): boolean {
+  if (assigned.organizationId !== requested.organizationId) {
+    return false;
+  }
+
+  if (assigned.type === "organization") {
+    return true;
+  }
+
+  if (assigned.type === "branch") {
+    return (
+      requested.type === "branch" ||
+      requested.type === "department"
+    ) && assigned.branchId === requested.branchId;
+  }
+
+  return (
+    requested.type === "department" &&
+    assigned.branchId === requested.branchId &&
+    assigned.departmentId === requested.departmentId
+  );
+}
 
 /**
  * Server-side guard used by application services before a mutation.
@@ -20,7 +47,11 @@ export function hasPermission(
 ): boolean {
   return (
     context.organizationId === requirement.organizationId &&
-    context.permissions.includes(requirement.permission)
+    context.assignments.some(
+      (assignment) =>
+        assignment.permissions.includes(requirement.permission) &&
+        scopeContains(assignment.scope, requirement.scope),
+    )
   );
 }
 

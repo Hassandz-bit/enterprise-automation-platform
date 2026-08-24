@@ -42,7 +42,9 @@ test("server authorization contract requires tenant and permission checks", asyn
   const source = await read("src/lib/authz/authorization.ts");
 
   assert.match(source, /context\.organizationId === requirement\.organizationId/);
-  assert.match(source, /context\.permissions\.includes\(requirement\.permission\)/);
+  assert.match(source, /context\.assignments\.some/);
+  assert.match(source, /assignment\.permissions\.includes\(requirement\.permission\)/);
+  assert.match(source, /scopeContains\(assignment\.scope, requirement\.scope\)/);
   assert.match(source, /RLS remains the final data boundary/);
 });
 

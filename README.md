@@ -14,13 +14,18 @@
 
 ```bash
 npm test
+npm run security:check-schema
 ```
+
+يفحص `security:check-schema` كل جدول يُكتشف في migrations داخل exposed schemas المعلنة في `supabase/config.toml`، ويفشل إذا غابت RLS أو Force RLS أو policy أو revoke صريح عن `anon, authenticated`. لا يغني هذا الفحص النصي عن اختبار قاعدة البيانات الفعلي.
 
 لاختبارات قاعدة البيانات الحقيقية باستخدام pgTAP، يجب تثبيت Supabase CLI وتشغيل بيئة PostgreSQL محلية أو CI مجهزة، ثم تنفيذ:
 
 ```bash
 npm run test:pg
 ```
+
+يوفر `.github/workflows/database-tests.yml` تشغيلًا آمنًا على GitHub-hosted runner: يثبت Supabase CLI، يبدأ قاعدة محلية، ثم يشغل `supabase test db`. لا يستخدم هذا الـ workflow Supabase Production ولا يحتاج مفاتيح أو أسرار.
 
 في بيئة التطوير، انسخ `.env.example` إلى `.env.local` وضع **Supabase URL** و**publishable key** فقط. لا تضع service-role key أو secret key في الواجهة أو في Git.
 
