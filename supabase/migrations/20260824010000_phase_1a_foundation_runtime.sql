@@ -181,13 +181,21 @@ begin
       message = 'organization_id is immutable';
   end if;
 
-  if tg_table_name = 'organization_memberships'
-     and new.user_id is distinct from old.user_id then
+  return new;
+end;
+$$;
+
+create or replace function private.prevent_membership_user_change()
+returns trigger
+language plpgsql
+set search_path = ''
+as $$
+begin
+  if new.user_id is distinct from old.user_id then
     raise exception using
       errcode = '23514',
       message = 'membership user_id is immutable';
   end if;
-
   return new;
 end;
 $$;
@@ -548,7 +556,7 @@ create trigger roles_set_updated_at
 
 create trigger memberships_prevent_tenant_key_change
   before update on public.organization_memberships
-  for each row execute function private.prevent_tenant_key_change();
+  for each row execute function private.prevent_membership_user_change();
 create trigger branches_prevent_tenant_key_change
   before update on public.branches
   for each row execute function private.prevent_tenant_key_change();
@@ -592,6 +600,7 @@ revoke all on table public.roles from anon, authenticated;
 revoke all on table public.role_permissions from anon, authenticated;
 revoke all on table public.role_assignments from anon, authenticated;
 revoke all on table private.audit_logs from public, anon, authenticated;
+revoke all on function private.prevent_membership_user_change() from public;
 revoke all on function private.has_permission(uuid, text, uuid, uuid) from public;
 revoke all on function private.is_organization_owner(uuid) from public;
 revoke all on function private.audit_row_change() from public;
