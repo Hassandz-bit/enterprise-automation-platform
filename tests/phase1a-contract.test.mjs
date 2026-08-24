@@ -3,7 +3,7 @@ import assert from "node:assert/strict";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-const root = "/home/ubuntu/enterprise-automation-platform";
+const root = process.cwd();
 const migration = await readFile(
   join(root, "supabase/migrations/20260824010000_phase_1a_foundation_runtime.sql"),
   "utf8",
