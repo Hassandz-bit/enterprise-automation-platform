@@ -19,6 +19,30 @@ values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', '11111111-1111-1111-1111-111111111111'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', '22222222-2222-2222-2222-222222222222');
 
+-- Phase 1A replaces membership-only reads with explicit platform roles.
+insert into public.roles (id, organization_id, key, name, is_system)
+values
+  ('aaaa0002-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'member', 'Member', true),
+  ('bbbb0002-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'member', 'Member', true);
+
+insert into public.role_permissions (role_id, permission_key)
+select 'aaaa0002-aaaa-aaaa-aaaa-aaaaaaaaaaaa', key
+from public.permissions
+where key in ('organizations.read', 'memberships.read', 'branches.read', 'departments.read', 'roles.read', 'settings.read');
+insert into public.role_permissions (role_id, permission_key)
+select 'bbbb0002-bbbb-bbbb-bbbb-bbbbbbbbbbbb', key
+from public.permissions
+where key in ('organizations.read', 'memberships.read', 'branches.read', 'departments.read', 'roles.read', 'settings.read');
+
+insert into public.role_assignments (organization_id, membership_id, role_id, scope_type)
+values
+  ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa',
+   (select id from public.organization_memberships where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'),
+   'aaaa0002-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'organization'),
+  ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb',
+   (select id from public.organization_memberships where organization_id = 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb'),
+   'bbbb0002-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'organization');
+
 set local role anon;
 select throws_ok(
   $$select * from public.organizations$$,

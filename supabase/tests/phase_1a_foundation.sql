@@ -43,6 +43,12 @@ values
   ('aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaa1111-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'aaaa0001-aaaa-aaaa-aaaa-aaaaaaaaaaaa', 'organization'),
   ('bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bbbb2222-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bbbb0001-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'organization');
 
+-- Cross-tenant fixtures are created before switching to authenticated, never by bypassing RLS.
+insert into public.branches (id, organization_id, slug, name)
+values ('bbbb1111-bbbb-cccc-dddd-eeeeeeeeeeee', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'branch-b1', 'Branch B1');
+insert into public.departments (id, organization_id, branch_id, slug, name)
+values ('bbbb2222-cccc-dddd-eeee-ffffffffffff', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bbbb1111-bbbb-cccc-dddd-eeeeeeeeeeee', 'dept-b1', 'Department B1');
+
 set local role anon;
 select throws_ok($$select * from public.organizations$$, '42501', null, 'anon cannot read organizations');
 select throws_ok($$select * from public.branches$$, '42501', null, 'anon cannot read branches');
@@ -89,8 +95,6 @@ select results_eq(
   array['branch-a1']::text[],
   'owner can create a branch in their organization'
 );
-insert into public.branches (id, organization_id, slug, name)
-values ('bbbb1111-bbbb-cccc-dddd-eeeeeeeeeeee', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'branch-b1', 'Branch B1');
 select results_eq(
   $$select slug from public.branches where organization_id = 'aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa'$$,
   array['branch-a1']::text[],
@@ -132,8 +136,6 @@ select results_eq(
   array['dept-a1']::text[],
   'owner can create a department on their branch'
 );
-insert into public.departments (id, organization_id, branch_id, slug, name)
-values ('bbbb2222-cccc-dddd-eeee-ffffffffffff', 'bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb', 'bbbb1111-bbbb-cccc-dddd-eeeeeeeeeeee', 'dept-b1', 'Department B1');
 select is_empty(
   $$select * from public.departments where id = 'bbbb2222-cccc-dddd-eeee-ffffffffffff'$$,
   'owner cannot read another organization department'
