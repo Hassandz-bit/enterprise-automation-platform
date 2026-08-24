@@ -48,9 +48,9 @@ export default async function MembersPage({
           <table className="min-w-full text-sm">
             <thead className="border-b border-slate-200 bg-slate-50 text-start">
               <tr>
-                <th className="px-4 py-3 font-semibold">User ID</th>
-                <th className="px-4 py-3 font-semibold">Status</th>
-                {canManage ? <th className="px-4 py-3 font-semibold">Actions</th> : null}
+                <th className="px-4 py-3 font-semibold">{copy.common.userId}</th>
+                <th className="px-4 py-3 font-semibold">{copy.common.status}</th>
+                {canManage ? <th className="px-4 py-3 font-semibold">{copy.common.actions}</th> : null}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">

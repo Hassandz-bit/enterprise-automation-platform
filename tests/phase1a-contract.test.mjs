@@ -16,6 +16,9 @@ const workflow = await readFile(
   join(root, ".github/workflows/database-tests.yml"),
   "utf8",
 );
+const tenantContext = await readFile(join(root, "src/lib/tenant/context.ts"), "utf8");
+const tenantSwitch = await readFile(join(root, "src/lib/tenant/switch.ts"), "utf8");
+const proxy = await readFile(join(root, "src/proxy.ts"), "utf8");
 
 test("Phase 1A migration contains only foundation runtime entities", () => {
   for (const table of [
@@ -57,6 +60,17 @@ test("Phase 1A pgTAP plan equals its executable assertion count", () => {
   const assertions = pgTap.match(/^select (?:throws_ok|results_eq|is_empty|ok)[(]/gm) ?? [];
   assert.equal(plan, assertions.length);
   assert.equal(plan, 34);
+});
+
+test("Tenant context and switching are server-derived and revalidated", () => {
+  assert.match(tenantContext, /supabase\.auth\.getClaims\(\)/);
+  assert.match(tenantContext, /status", "active"/);
+  assert.match(tenantContext, /memberships\.find/);
+  assert.match(tenantContext, /active_organization_id/);
+  assert.match(tenantSwitch, /getTenantContext\(organizationId\)/);
+  assert.doesNotMatch(tenantSwitch, /localStorage/);
+  assert.match(proxy, /protectedPathPattern/);
+  assert.match(proxy, /supabase\.auth\.getClaims\(\)/);
 });
 
 test("CI runs static security and real local Supabase database tests", () => {

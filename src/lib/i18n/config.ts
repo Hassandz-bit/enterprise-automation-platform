@@ -46,6 +46,15 @@ export type Messages = {
     save: string;
     cancel: string;
     error: string;
+    role: string;
+    userId: string;
+    status: string;
+    actions: string;
+    invite: string;
+    member: string;
+    organizationAdmin: string;
+    tryAgain: string;
+    platformError: string;
   };
 };
 
@@ -87,6 +96,15 @@ export const messages: Record<Locale, Messages> = {
       save: "حفظ",
       cancel: "إلغاء",
       error: "تعذر تنفيذ العملية.",
+      role: "الدور",
+      userId: "معرّف المستخدم",
+      status: "الحالة",
+      actions: "الإجراءات",
+      invite: "دعوة",
+      member: "عضو",
+      organizationAdmin: "مدير المؤسسة",
+      tryAgain: "حاول مرة أخرى",
+      platformError: "تعذر تحميل مساحة المنصة بأمان.",
     },
   },
   fr: {
@@ -126,6 +144,15 @@ export const messages: Record<Locale, Messages> = {
       save: "Enregistrer",
       cancel: "Annuler",
       error: "L’opération a échoué.",
+      role: "Rôle",
+      userId: "Identifiant utilisateur",
+      status: "Statut",
+      actions: "Actions",
+      invite: "Inviter",
+      member: "Membre",
+      organizationAdmin: "Administrateur de l’organisation",
+      tryAgain: "Réessayer",
+      platformError: "Impossible de charger cet espace de la plateforme.",
     },
   },
   en: {
@@ -165,6 +192,15 @@ export const messages: Record<Locale, Messages> = {
       save: "Save",
       cancel: "Cancel",
       error: "The operation failed.",
+      role: "Role",
+      userId: "User ID",
+      status: "Status",
+      actions: "Actions",
+      invite: "Invite",
+      member: "Member",
+      organizationAdmin: "Organization Admin",
+      tryAgain: "Try again",
+      platformError: "Unable to load this platform area safely.",
     },
   },
 };

@@ -36,7 +36,7 @@ export function MemberInviteForm({
       </div>
       <div>
         <label className="mb-1 block text-sm font-medium" htmlFor="member-role">
-          Role
+          {copy.common.role}
         </label>
         <select
           className="w-full rounded-lg border border-slate-300 bg-white px-3 py-2.5 outline-none focus:border-indigo-600 focus:ring-2 focus:ring-indigo-200"
@@ -44,8 +44,8 @@ export function MemberInviteForm({
           id="member-role"
           name="role_key"
         >
-          <option value="member">Member</option>
-          <option value="organization_admin">Organization Admin</option>
+          <option value="member">{copy.common.member}</option>
+          <option value="organization_admin">{copy.common.organizationAdmin}</option>
         </select>
       </div>
       <button
@@ -53,7 +53,7 @@ export function MemberInviteForm({
         disabled={pending}
         type="submit"
       >
-        {pending ? "…" : locale === "ar" ? "دعوة" : locale === "fr" ? "Inviter" : "Invite"}
+        {pending ? "…" : copy.common.invite}
       </button>
       {state.error ? (
         <p className="text-sm text-rose-700 sm:col-span-3" role="alert">

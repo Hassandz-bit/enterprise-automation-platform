@@ -18,12 +18,12 @@ export default async function PlatformHomePage({
         <h1 className="mt-2 text-3xl font-bold">{copy.navigation.home}</h1>
         <p className="mt-2 text-slate-600">{String(context.currentOrganization.name)}</p>
       </header>
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label="Foundation context">
+      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3" aria-label={copy.phaseLabel}>
         {[
-          ["Organization", context.currentOrganization.name],
-          ["Branches", context.accessibleBranches.length],
-          ["Departments", context.accessibleDepartments.length],
-          ["Permissions", context.effectivePermissions.length],
+          [copy.navigation.organizations, context.currentOrganization.name],
+          [copy.navigation.branches, context.accessibleBranches.length],
+          [copy.navigation.departments, context.accessibleDepartments.length],
+          [copy.common.role, context.effectivePermissions.length],
         ].map(([label, value]) => (
           <article key={String(label)} className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <p className="text-sm text-slate-500">{String(label)}</p>

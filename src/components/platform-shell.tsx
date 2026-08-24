@@ -108,7 +108,7 @@ export function PlatformShell({
                 </div>
                 {context.accessibleBranches.length > 0 ? (
                   <div className="mt-3">
-                    <p className="text-xs text-slate-500">Branch context</p>
+                    <p className="text-xs text-slate-500">{copy.common.branch}</p>
                     <div className="mt-1 flex flex-wrap gap-2">
                       {context.accessibleBranches.map((branch) => (
                         <form
